@@ -52,11 +52,14 @@ export default defineConfig({
       // Re-baselined for vitest 5: untested files now count towards the
       // function/branch totals too, so those numbers dropped without any
       // change in what is actually tested.
+      // Raised after the lib/discogs.ts rate-limiter and lib/sync-diff.ts
+      // tests landed (baseline: lines 19.2, statements 19.4, functions 14.2,
+      // branches 16.0).
       thresholds: {
-        lines: 7,
-        statements: 7,
-        functions: 4,
-        branches: 8,
+        lines: 19,
+        statements: 19,
+        functions: 14,
+        branches: 15,
       },
     },
   },

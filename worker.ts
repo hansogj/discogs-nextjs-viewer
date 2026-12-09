@@ -21,12 +21,19 @@ import {
 import type {
   CollectionRelease,
   ProcessedWantlistItem,
-  SyncInfo,
   WantlistPrice,
   WantlistPricesMap,
   WantlistRelease,
 } from "./lib/types";
 import { bullmqConnection as connection } from "./lib/redis";
+import {
+  buildSyncInfo,
+  diffCollection,
+  diffWantlist,
+  mergeCollection,
+  mergeWantlist,
+  selectPriceCandidates,
+} from "./lib/sync-diff";
 
 // --- ADDED LOGGING ---
 console.log("[Worker Init] Starting worker.ts execution.");
@@ -39,8 +46,6 @@ type DetailResourceType =
   "collection_details" | "wantlist_details" | "collection_masters";
 
 const TOTAL_STEPS = 11;
-
-const PRICE_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 type PriceSyncReporter = (progress: {
   processed: number;
@@ -56,33 +61,12 @@ async function fetchWantlistPrices(
 ): Promise<{ fetched: number; skipped: number; total: number }> {
   const existingPrices = (await getUserData(username, "wantlist_prices")) ?? {};
 
-  const collectionMasterIds = new Set<number>();
-  for (const item of collection) {
-    if (item.basic_information.master_id > 0) {
-      collectionMasterIds.add(item.basic_information.master_id);
-    }
-  }
-
-  // Deduplicate by master_id (same way the UI does it) and skip items already in collection.
-  // Items without a master_id are excluded — matches the wantlist viewer's behavior.
-  const seenMasters = new Set<number>();
-  const candidates: ProcessedWantlistItem[] = [];
-  for (const item of wantlist) {
-    const masterId = item.basic_information.master_id;
-    if (masterId <= 0) continue;
-    if (seenMasters.has(masterId)) continue;
-    seenMasters.add(masterId);
-    if (collectionMasterIds.has(masterId)) continue;
-    candidates.push(item);
-  }
-
-  const now = Date.now();
-  const toFetch = candidates.filter((item) => {
-    const cached = existingPrices[item.id];
-    if (!cached) return true;
-    const age = now - new Date(cached.fetched_at).getTime();
-    return age > PRICE_CACHE_TTL_MS;
-  });
+  const { candidates, toFetch } = selectPriceCandidates(
+    wantlist,
+    collection,
+    existingPrices,
+    Date.now(),
+  );
 
   console.log(
     `[Worker] Price sync: ${candidates.length} candidates, ${toFetch.length} to fetch (rest are fresh).`,
@@ -303,36 +287,17 @@ const worker = new Worker(
         (await getUserData(user.username, "collection")) ?? [];
       const oldWantlist = (await getUserData(user.username, "wantlist")) ?? [];
 
-      // Build lookup maps from cached data (keyed by unique identifiers)
-      const cachedCollectionMap = new Map<number, CollectionRelease>();
-      for (const item of oldCollection) {
-        cachedCollectionMap.set(item.instance_id, item);
-      }
-      const cachedWantlistMap = new Map<number, ProcessedWantlistItem>();
-      for (const item of oldWantlist) {
-        cachedWantlistMap.set(item.id, item);
-      }
-
       // Items in API but not in cache (or missing details) → need detail fetching
-      const newCollectionItems = allCollectionItems.filter((item) => {
-        const cached = cachedCollectionMap.get(item.instance_id);
-        return !cached || !cached.details;
-      });
-      const newWantlistItems = allWantlistItems.filter(
-        (item) => !cachedWantlistMap.has(item.id),
-      );
-
-      // Log the diff
-      const apiCollectionIds = new Set(
-        allCollectionItems.map((i) => i.instance_id),
-      );
-      const apiWantlistIds = new Set(allWantlistItems.map((i) => i.id));
-      const removedCollectionCount = oldCollection.filter(
-        (item) => !apiCollectionIds.has(item.instance_id),
-      ).length;
-      const removedWantlistCount = oldWantlist.filter(
-        (item) => !apiWantlistIds.has(item.id),
-      ).length;
+      const {
+        cachedMap: cachedCollectionMap,
+        newItems: newCollectionItems,
+        removedCount: removedCollectionCount,
+      } = diffCollection(allCollectionItems, oldCollection);
+      const {
+        cachedMap: cachedWantlistMap,
+        newItems: newWantlistItems,
+        removedCount: removedWantlistCount,
+      } = diffWantlist(allWantlistItems, oldWantlist);
 
       console.log(
         `[Worker] Collection: ${newCollectionItems.length} new, ${allCollectionItems.length - newCollectionItems.length} unchanged, ${removedCollectionCount} removed`,
@@ -411,28 +376,15 @@ const worker = new Worker(
 
       // --- Build final results in API order, reusing cached details ---
       console.log("[Worker] Merging results...");
-      const enrichedNewCollectionMap = new Map<number, CollectionRelease>();
-      for (const item of collectionWithMasterInfo) {
-        enrichedNewCollectionMap.set(item.instance_id, item);
-      }
-      const finalCollection = allCollectionItems.map(
-        (item) =>
-          enrichedNewCollectionMap.get(item.instance_id) ??
-          cachedCollectionMap.get(item.instance_id) ??
-          item,
+      const finalCollection = mergeCollection(
+        allCollectionItems,
+        collectionWithMasterInfo,
+        cachedCollectionMap,
       );
-
-      const processedNewWantlistMap = new Map<number, ProcessedWantlistItem>();
-      for (const item of processedNewWantlist) {
-        processedNewWantlistMap.set(item.id, item);
-      }
-      const finalWantlist: ProcessedWantlistItem[] = allWantlistItems.map(
-        (item) =>
-          processedNewWantlistMap.get(item.id) ??
-          cachedWantlistMap.get(item.id) ?? {
-            ...item,
-            master_cover_image: item.basic_information.cover_image,
-          },
+      const finalWantlist = mergeWantlist(
+        allWantlistItems,
+        processedNewWantlist,
+        cachedWantlistMap,
       );
 
       // --- Cache data ---
@@ -450,14 +402,10 @@ const worker = new Worker(
       await clearPartialItems(user.username, "wantlist");
 
       // --- Update sync info ---
-      const newSyncInfo: SyncInfo = { syncedAt: Date.now() };
-      if (finalCollection.length > 0) {
-        newSyncInfo.collectionLastAdded = finalCollection[0].date_added;
-      }
-      if (finalWantlist.length > 0) {
-        newSyncInfo.wantlistLastAdded = finalWantlist[0].date_added;
-      }
-      await setSyncInfoInStore(user.username, newSyncInfo);
+      await setSyncInfoInStore(
+        user.username,
+        buildSyncInfo(finalCollection, finalWantlist, Date.now()),
+      );
       console.log("[Worker] Sync complete.", {
         collection: {
           total: finalCollection.length,
