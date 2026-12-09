@@ -23,14 +23,16 @@ This is a web application built with Next.js that allows you to view your Discog
 
 ### 1. Installation
 
-Clone the repository, switch to the pinned Node version and install the dependencies:
+Clone the repository to **exactly** `$GIT_REPO/music/discogs-nextjs-viewer`, then switch to the pinned Node version and install the dependencies:
 
 ```bash
-git clone <repository_url>
-cd <repository_directory>
+git clone git@github.com:hansogj/discogs-nextjs-viewer.git "$GIT_REPO/music/discogs-nextjs-viewer"
+cd "$GIT_REPO/music/discogs-nextjs-viewer"
 nvm use
 pnpm install
 ```
+
+`GIT_REPO` is the root folder for your git checkouts (for example `/git`); export it in your shell profile. The Claude Code tooling in `.claude/` (the `discogs-nextjs-deploy-local` skill) builds its paths from `$GIT_REPO/music/discogs-nextjs-viewer`, so a clone anywhere else won't work with it.
 
 pnpm is not installed by hand: nvm installs it into each Node version from `~/.nvm/default-packages` (maintained in the dotfiles repo). If `pnpm` is missing after `nvm use`, that Node version was installed before the list existed; run `npm i -g pnpm` once, or reinstall that version with `nvm install`. Don't use corepack, and don't install tooling with `pnpm add -g`.
 

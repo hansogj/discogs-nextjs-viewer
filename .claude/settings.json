@@ -1,15 +1,21 @@
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash /git/music/discogs-nextjs-viewer/.claude/scripts/post-push-hook.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
+   "permissions": {
+      "allow": ["Bash(docker compose *)"]
+    },
+    "sandbox": {
+      "excludedCommands": ["docker compose *"]
+    },
+    "hooks": {
+      "PostToolUse": [
+        {
+          "matcher": "Bash",
+          "hooks": [
+            {
+              "type": "command",
+               "command": "bash \"$GIT_REPO/music/discogs-nextjs-viewer/.claude/scripts/post-push-hook.sh\""
+            }
+          ]
+        }
+      ]
+    }
+    }
