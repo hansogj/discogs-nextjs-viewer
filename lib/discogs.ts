@@ -79,14 +79,18 @@ function onSuccess() {
   }
 }
 
+// Reserve the next free slot synchronously, before awaiting, so concurrent
+// callers (p-limit(2) in processWantlist/addMasterInfoToCollection) queue
+// behind each other instead of reading the same lastRequestTime and firing
+// together.
 async function ensureRateLimit() {
   const now = Date.now();
-  const timeSinceLastRequest = now - lastRequestTime;
-  if (timeSinceLastRequest < currentInterval) {
-    const waitTime = currentInterval - timeSinceLastRequest;
+  const slot = Math.max(now, lastRequestTime + currentInterval);
+  lastRequestTime = slot;
+  const waitTime = slot - now;
+  if (waitTime > 0) {
     await new Promise((resolve) => setTimeout(resolve, waitTime));
   }
-  lastRequestTime = Date.now();
 }
 
 // Original getAuthHeader, now only for plain tokens.
@@ -128,20 +132,23 @@ async function fetchDiscogsAPI<T>(params: FetchDiscogsAPIParams): Promise<T> {
   const { url, method = "GET", auth } = params;
   let lastError: Error | null = null;
 
+  // Check auth before the retry loop: a missing token is not transient, and
+  // inside the loop it would be retried like a network error.
+  const isOAuth =
+    typeof auth === "object" && auth !== null && "oauth_token" in auth;
+  if (!isOAuth && typeof auth !== "string") {
+    throw new Error("No authentication token provided for Discogs API call.");
+  }
+
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     await ensureRateLimit();
 
     try {
-      let headers: HeadersInit;
-      if (typeof auth === "object" && auth !== null && "oauth_token" in auth) {
-        headers = getAuthHeaderOAuth(url, method, auth);
-      } else if (typeof auth === "string") {
-        headers = getAuthHeaderPlainToken(auth);
-      } else {
-        throw new Error(
-          "No authentication token provided for Discogs API call.",
-        );
-      }
+      // Built per attempt: an OAuth signature carries a fresh nonce and
+      // timestamp each time.
+      const headers: HeadersInit = isOAuth
+        ? getAuthHeaderOAuth(url, method, auth as OAuthTokens)
+        : getAuthHeaderPlainToken(auth as string);
 
       const response = await fetch(url, {
         headers,
@@ -189,8 +196,9 @@ async function fetchDiscogsAPI<T>(params: FetchDiscogsAPIParams): Promise<T> {
           }. Retrying in ${delay / 1000}s...`,
         );
         await new Promise((resolve) => setTimeout(resolve, delay));
-        // Reset rate limiter so next attempt waits the full interval
-        lastRequestTime = Date.now();
+        // Reset the limiter so the next attempt waits the full interval, but
+        // never move it back past a slot a concurrent request has reserved.
+        lastRequestTime = Math.max(lastRequestTime, Date.now());
         continue; // Go to next attempt
       }
 
