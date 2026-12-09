@@ -125,7 +125,9 @@ test.describe("OAuth Login Flow", () => {
     await loginBtn.click();
 
     // ── Discogs login page ───────────────────────────────────────
-    await page.waitForURL(/discogs\.com/, { timeout: 20_000 });
+    await page.waitForURL(/^https:\/\/(www\.)?discogs\.com\//, {
+      timeout: 20_000,
+    });
     await page.waitForLoadState("domcontentloaded");
 
     const usernameInput = page.locator(
