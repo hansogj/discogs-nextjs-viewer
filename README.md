@@ -40,13 +40,13 @@ pnpm is not installed by hand: nvm installs it into each Node version from `~/.n
 
 You need to set up environment variables for the Discogs API, Redis connection, and session security. These variables will be used by the application directly or passed to Docker containers when using `docker compose`.
 
-First, create a `.env` file in the root of the project by copying the example file:
+First, create a `.env.local` file in the root of the project by copying the example file:
 
 ```bash
-cp .env.example .env
+cp .env.example .env.local
 ```
 
-Now, fill in the values in `.env`:
+Now, fill in the values in `.env.local`:
 
 #### Discogs API Keys
 
@@ -57,10 +57,10 @@ These are required for the application to fetch your Discogs collection and want
 3.  Copy your **Consumer Key** and **Consumer Secret**.
 
 ```env
-# .env
+# .env.local
 
-DISCOGS_API_KEY="your_discogs_consumer_key"
-DISCOGS_API_SECRET="your_discogs_consumer_secret"
+DISCOGS_CONSUMER_KEY="your_discogs_consumer_key"
+DISCOGS_CONSUMER_SECRET="your_discogs_consumer_secret"
 ```
 
 #### Auth Secret
@@ -68,7 +68,7 @@ DISCOGS_API_SECRET="your_discogs_consumer_secret"
 This is a secret key used to encrypt the session cookie. Generate a long, random string (at least 32 characters). You can use `openssl rand -hex 32` in your terminal.
 
 ```env
-# .env
+# .env.local
 
 AUTH_SECRET="your_super_secret_password_for_cookie_encryption"
 ```
@@ -78,7 +78,7 @@ AUTH_SECRET="your_super_secret_password_for_cookie_encryption"
 This password is used by the Docker Compose setup for the Redis container. It should match the password set in `REDIS_URL`.
 
 ```env
-# .env
+# .env.local
 
 REDIS_PASSWORD="yourpassword" # Or a strong, secret password
 ```
@@ -88,28 +88,22 @@ REDIS_PASSWORD="yourpassword" # Or a strong, secret password
 The application uses Redis for caching and managing the sync queue. The `docker-compose.yml` (located in the `compose/` directory) sets up a Redis instance as a service named `cache`. This URL points to that internal Docker service, using the `REDIS_PASSWORD` for authentication.
 
 ```env
-# .env
+# .env.local
 
 REDIS_URL="redis://:${REDIS_PASSWORD}@cache:6379"
 ```
 
 ### 3. Running the Application
 
-This application can be started using `docker compose` from within the `compose/` directory. This will build the necessary images, start the Redis database, the Next.js web server, and the background worker.
+The application runs with `docker compose`, using the compose file in `compose/`. This builds the images and starts the Redis database, the Next.js web server and the background worker.
 
 #### 3.1. Build and Run Services with Docker Compose
 
-Ensure Docker is running, then navigate to the `compose/` directory and execute:
+Make sure Docker is running, then run this from the project root:
 
 ```bash
-cd compose
-docker compose --env-file ../.env up --build -d
-# Go back to the project root after starting services
-cd ..
+docker compose -f compose/docker-compose.yml --env-file .env.local up --build -d
 ```
-
-- `--build`: Builds the Docker images before starting the containers.
-- `-d`: Runs the containers in detached mode (in the background).
 
 - `--build`: Builds the Docker images before starting the containers.
 - `-d`: Runs the containers in detached mode (in the background).
@@ -121,13 +115,13 @@ Once the services are up, the web application will be accessible at [http://loca
 To view logs from all services, run:
 
 ```bash
-docker compose logs -f
+docker compose -f compose/docker-compose.yml --env-file .env.local logs -f
 ```
 
 To stop the services, run:
 
 ```bash
-docker compose down
+docker compose -f compose/docker-compose.yml --env-file .env.local down
 ```
 
 ## Running Tests

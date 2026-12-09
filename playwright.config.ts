@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
 import path from "path";
 
-// Read from default ".env" file.
-dotenv.config({ path: path.resolve(".", ".env") });
+// Read from ".env.local", the same file the specs and docker compose use.
+dotenv.config({ path: path.resolve(".", ".env.local") });
 
 export default defineConfig({
   testDir: "./tests/e2e",
