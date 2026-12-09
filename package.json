@@ -42,7 +42,6 @@
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
-    "@types/dotenv": "8.2.3",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",

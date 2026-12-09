@@ -69,7 +69,7 @@ test.describe("Best buys panel", () => {
     await expect(mywantsLink).toBeVisible();
     await expect(mywantsLink).toHaveAttribute(
       "href",
-      /discogs\.com\/sell\/mywants/,
+      /^https:\/\/(www\.)?discogs\.com\/sell\/mywants/,
     );
 
     // Sort + filter controls
