@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Poll GitHub Actions for the current HEAD commit until all runs complete.
 # Exits 1 if any run failed so Claude knows to investigate.
-REPO="hansogj/discogs-nextjs-viewer"
+REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo "hansogj/discogs-nextjs-viewer")
 TIMEOUT=300   # 5 minutes
 POLL=15
 START=$(date +%s)
