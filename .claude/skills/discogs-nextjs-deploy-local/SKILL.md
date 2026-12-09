@@ -55,11 +55,13 @@ Run each step below as its own Bash call, in order, and never in parallel.
     docker compose -f REPO/compose/docker-compose.yml --env-file REPO/.env.local ps
     ```
 
-5. **Wait for startup.** `web` and `worker` run `pnpm install` again when they start, which takes a minute or two. Re-run this until `web` shows the Next.js telemetry/ready output and `worker` logs `BullMQ Worker is ready to process jobs!`:
+5. **Confirm startup.** Both services are ready within a few seconds of `up -d`: dependencies are installed in the image, and `.dockerignore` keeps the host's `node_modules` out. Check that `web` logs `✓ Ready in …` and `worker` logs `BullMQ Worker is ready to process jobs!`:
 
     ```bash
-    docker compose -f REPO/compose/docker-compose.yml --env-file REPO/.env.local logs --tail 8 web worker
+    docker compose -f REPO/compose/docker-compose.yml --env-file REPO/.env.local logs --tail 12 web worker
     ```
+
+    If either one shows `Progress: resolved …` lines (a `pnpm install` running at startup), the host's `node_modules` got into the image. Check that `REPO/.dockerignore` still lists `node_modules`, then rebuild.
 
     The sandbox can't reach `localhost:3000`, so don't try to `curl` it. Use the logs instead.
 
