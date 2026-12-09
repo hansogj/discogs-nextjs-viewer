@@ -1,14 +1,3 @@
 # Retained ignores for advisories in dev-only tooling that cannot be cleared
 # without a major upstream change (see per-entry reason). Every entry has an
-# ignoreUntil date to force periodic reassessment.
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2027-06-01
-reason = """
-minimatch ReDoS (CVSS 6.9). Affects minimatch 3.x (via eslint-plugin-jsx-a11y,
-eslint-plugin-import) and 10.x (via @eslint/config-array, @typescript-eslint/*,
-eslint). The fix ships in minimatch 11.0.1, but none of these upstream ESLint
-packages have adopted it yet. All affected packages are dev-only (no production
-surface). Revisit when ESLint ecosystem updates to minimatch 11+.
-"""
+# effectiveUntil date to force periodic reassessment.
