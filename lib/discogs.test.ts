@@ -100,6 +100,29 @@ describe("adaptive rate limiter", () => {
     expect(gaps()).toEqual([2000, 2000]);
   });
 
+  it("keeps 2s spacing for concurrent requests", async () => {
+    // processWantlist and addMasterInfoToCollection run two at a time.
+    respond(res(200), res(200), res(200));
+    await settle(
+      Promise.all([
+        discogs.getRelease(1, "t"),
+        discogs.getRelease(2, "t"),
+        discogs.getRelease(3, "t"),
+      ]),
+    );
+    expect(gaps()).toEqual([2000, 2000]);
+  });
+
+  it("keeps spacing when a retry overlaps a concurrent request", async () => {
+    // A retry must not move the limiter back past a slot that a concurrent
+    // request has already reserved.
+    respond(res(503), res(200), res(200));
+    await settle(
+      Promise.all([discogs.getRelease(1, "t"), discogs.getRelease(2, "t")]),
+    );
+    for (const gap of gaps()) expect(gap).toBeGreaterThanOrEqual(2000);
+  });
+
   it("does not wait when the last request was long enough ago", async () => {
     respond(res(200), res(200));
     await settle(discogs.getRelease(1, "t"));
@@ -158,6 +181,20 @@ describe("adaptive rate limiter", () => {
 });
 
 describe("retries", () => {
+  it("fails at once, without retrying, when no auth is given", async () => {
+    respond(res(200));
+    const outcome = discogs.getRelease(1, undefined as unknown as string).then(
+      () => "resolved",
+      (e: Error) => e.message,
+    );
+    // Advance less than one retry backoff: a fail-fast call settles anyway.
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(
+      Promise.race([outcome, Promise.resolve("still pending")]),
+    ).resolves.toBe("No authentication token provided for Discogs API call.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("retries a 5xx after 2s without slowing the limiter", async () => {
     respond(res(503), res(200), res(200));
     await settle(discogs.getRelease(1, "t"));
