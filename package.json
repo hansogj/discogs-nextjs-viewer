@@ -2,7 +2,7 @@
   "name": "discogs-nextjs-viewer",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "pnpm@12.10.0",
   "type": "module",
   "scripts": {
     "dev": "next dev -H 0.0.0.0 --webpack",

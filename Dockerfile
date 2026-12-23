@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Install pnpm
-RUN npm install -g pnpm@12.6.0
+RUN npm install -g pnpm@12.10.0
 
 # Install dependencies using pnpm
 RUN pnpm install
