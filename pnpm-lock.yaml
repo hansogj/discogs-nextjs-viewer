@@ -190,8 +190,8 @@ importers:
         specifier: 2.7.3
         version: 2.7.3
       bullmq:
-        specifier: 6.7.15
-        version: 6.7.15(ioredis@6.2.0(supports-color@7.2.0))(redis@6.4.0)
+        specifier: 6.9.0
+        version: 6.9.0(ioredis@6.2.0(supports-color@7.2.0))(redis@6.4.0)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -263,8 +263,8 @@ importers:
         specifier: 10.7.1
         version: 10.7.1(postcss@8.5.35)
       baseline-browser-mapping:
-        specifier: 2.11.45
-        version: 2.11.45
+        specifier: 2.11.46
+        version: 2.11.46
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -1898,8 +1898,8 @@ packages:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
 
-  baseline-browser-mapping@2.11.45:
-    resolution: {integrity: sha512-jGxu1T0sEMbUclTZUWjvzFS07g157xXDJsNtift5Tj/j1anqGYRDV9YriaNBWImKyzOMvKS4VLP7azfl4D4gWQ==}
+  baseline-browser-mapping@2.11.46:
+    resolution: {integrity: sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -1925,8 +1925,8 @@ packages:
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
-  bullmq@6.7.15:
-    resolution: {integrity: sha512-fWNR5ilCKdapBifrHtg8VjtBqNW01XrayUcBCtaTF12PmDHm0oaPN2SjaHoseBSaJdgVAJbhdnbuydipppM6UQ==}
+  bullmq@6.9.0:
+    resolution: {integrity: sha512-35XNWLoMXQkORu/LXpVGjHzs/TMkCNaDtYgg2rEguPQLgRLTEIYmZCZ7iih4Mrj1PQwHDrULER6MVrjnJRDOLg==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -4864,7 +4864,7 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
-  baseline-browser-mapping@2.11.45: {}
+  baseline-browser-mapping@2.11.46: {}
 
   bcp-47-match@3.0.0: {}
 
@@ -4889,13 +4889,13 @@ snapshots:
 
   browserslist@4.29.6:
     dependencies:
-      baseline-browser-mapping: 2.11.45
+      baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001827
       electron-to-chromium: 1.5.493
       node-releases: 2.0.65
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
-  bullmq@6.7.15(ioredis@6.2.0(supports-color@7.2.0))(redis@6.4.0):
+  bullmq@6.9.0(ioredis@6.2.0(supports-color@7.2.0))(redis@6.4.0):
     dependencies:
       cron-parser: 5.10.7
       msgpackr: 2.1.4
@@ -5973,7 +5973,7 @@ snapshots:
       '@next/env': 16.5.3
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
-      baseline-browser-mapping: 2.11.45
+      baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001830
       postcss: 8.5.28
       react: 19.3.1
