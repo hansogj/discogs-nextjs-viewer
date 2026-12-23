@@ -5,8 +5,13 @@ version: 2
 # it and adds any newly available updates instead of opening a new PR.
 multi-ecosystem-groups:
   dependencies:
+    # Weekly, Monday morning. The dependabot-pr-handler cloud routine runs
+    # Mondays 09:17 Europe/Oslo to check CI on the resulting PR.
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Oslo"
 
 updates:
   # JavaScript dependencies (pnpm reads the npm ecosystem config)
